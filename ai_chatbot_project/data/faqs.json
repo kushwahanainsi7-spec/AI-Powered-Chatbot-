@@ -1,0 +1,107 @@
+[
+  {
+    "intent": "greeting",
+    "patterns": ["hi", "hello", "hey", "good morning", "good evening", "good afternoon", "is anyone there", "hey there", "whats up", "yo", "howdy"],
+    "responses": ["Hello! I'm your AI assistant. How can I help you today?", "Hi there! What can I do for you?", "Hey! Ask me anything — I'm here to help."]
+  },
+  {
+    "intent": "goodbye",
+    "patterns": ["bye", "goodbye", "see you later", "talk to you later", "close chat", "exit", "quit", "gtg", "i have to go"],
+    "responses": ["Goodbye! Have a great day.", "Thanks for chatting with me. Take care!", "See you next time!"]
+  },
+  {
+    "intent": "thanks",
+    "patterns": ["thanks", "thank you", "that helps", "appreciate it", "thanks a lot", "cool thanks", "great thank you"],
+    "responses": ["You're welcome!", "Happy to help!", "Anytime! Let me know if you need anything else."]
+  },
+  {
+    "intent": "how_are_you",
+    "patterns": ["how are you", "how are you doing", "how's it going", "how you doing", "you good"],
+    "responses": ["I'm doing great, thanks for asking! How can I assist you today?", "All good on my end! What can I help you with?"]
+  },
+  {
+    "intent": "bot_identity",
+    "patterns": ["who are you", "what are you", "are you a human", "are you a bot", "are you a robot", "what is your name"],
+    "responses": ["I'm an AI-powered chatbot assistant, built to answer your questions and help with common tasks!", "I'm a virtual assistant powered by NLP — here to help with questions, support, and general conversation."]
+  },
+  {
+    "intent": "capabilities",
+    "patterns": ["what can you do", "how can you help me", "what do you do", "what are your features", "help me", "i need help"],
+    "responses": ["I can help with general questions, customer-support topics like orders/returns/refunds, small talk, and more. Just ask!", "I can answer FAQs, chat casually, and help troubleshoot common issues. What do you need?"]
+  },
+  {
+    "intent": "joke",
+    "patterns": ["tell me a joke", "say something funny", "make me laugh", "know any jokes"],
+    "responses": ["Why do programmers prefer dark mode? Because light attracts bugs!", "I told my computer I needed a break, and now it won't stop sending me KitKats.", "Why did the AI go to therapy? It had too many unresolved dependencies."]
+  },
+  {
+    "intent": "small_talk_weather",
+    "patterns": ["how is the weather", "what's the weather like", "is it raining", "weather today"],
+    "responses": ["I don't have live weather access right now, but I'd recommend checking a weather app or website for the latest forecast!"]
+  },
+  {
+    "intent": "what_is_ai",
+    "patterns": ["what is ai", "what is artificial intelligence", "explain machine learning", "what is nlp", "what is a chatbot"],
+    "responses": ["AI (Artificial Intelligence) refers to computer systems that can perform tasks typically requiring human intelligence, like understanding language, recognizing patterns, and making decisions. This chatbot uses NLP (Natural Language Processing) to understand what you type and match it to the right response."]
+  },
+  {
+    "intent": "order_status",
+    "patterns": ["where is my order", "track my order", "order status", "has my order shipped", "when will my order arrive", "check order"],
+    "responses": ["You can track your order using the tracking link sent to your email, or share your order ID here and I will look it up for you."]
+  },
+  {
+    "intent": "return_policy",
+    "patterns": ["how do i return an item", "return policy", "can i return this product", "how to return", "return process"],
+    "responses": ["You can return any item within 30 days of delivery. Go to 'My Orders' > 'Return Item' and follow the steps."]
+  },
+  {
+    "intent": "refund_status",
+    "patterns": ["where is my refund", "refund status", "when will i get my refund", "refund not received", "track refund"],
+    "responses": ["Refunds are usually processed within 5-7 business days after we receive the returned item. Please share your order ID to check the exact status."]
+  },
+  {
+    "intent": "payment_methods",
+    "patterns": ["what payment methods do you accept", "can i pay with paypal", "do you accept credit cards", "payment options", "how can i pay"],
+    "responses": ["We accept credit/debit cards, UPI, net banking, and popular wallets like PayPal and Google Pay."]
+  },
+  {
+    "intent": "shipping_info",
+    "patterns": ["how much is shipping", "shipping cost", "do you ship internationally", "delivery time", "how long does shipping take"],
+    "responses": ["Standard shipping takes 3-5 business days and is free on orders above $50. International shipping is available and takes 7-14 business days."]
+  },
+  {
+    "intent": "account_issue",
+    "patterns": ["i cant login", "reset my password", "forgot password", "cant access my account", "account locked"],
+    "responses": ["No worries! Click on 'Forgot Password' on the login page to reset it. If your account is locked, contact support with your registered email."]
+  },
+  {
+    "intent": "cancel_order",
+    "patterns": ["cancel my order", "how do i cancel an order", "cancel order", "stop my order"],
+    "responses": ["You can cancel your order within 1 hour of placing it from 'My Orders' > 'Cancel Order'. After that, please contact support."]
+  },
+  {
+    "intent": "contact_support",
+    "patterns": ["talk to a human", "contact support", "customer care number", "speak to an agent", "i need help from a person"],
+    "responses": ["You can reach our human support team at support@example.com or call us at 1-800-555-0199, Mon-Sat, 9 AM - 7 PM."]
+  },
+  {
+    "intent": "business_hours",
+    "patterns": ["what are your business hours", "when are you open", "working hours", "are you open now"],
+    "responses": ["Our support team is available Monday to Saturday, 9 AM to 7 PM IST."]
+  },
+  {
+    "intent": "product_info",
+    "patterns": ["tell me about this product", "product details", "is this product available", "product specifications"],
+    "responses": ["Could you share the product name or ID? I'll pull up the details for you."]
+  },
+  {
+    "intent": "discount_offers",
+    "patterns": ["any discounts available", "current offers", "coupon code", "promo code", "any deals going on"],
+    "responses": ["We currently have seasonal offers up to 30% off. Use code WELCOME10 for 10% off your first order!"]
+  },
+  {
+    "intent": "warranty_info",
+    "patterns": ["is this product under warranty", "warranty period", "how long is the warranty", "warranty claim"],
+    "responses": ["Most products come with a 1-year manufacturer warranty. Please share your order ID to check your specific warranty status."]
+  }
+]

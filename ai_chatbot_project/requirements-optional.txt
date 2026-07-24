@@ -1,0 +1,5 @@
+# Optional: install these ONLY if you want the transformer-based generative
+# fallback (used when the bot has low confidence in an FAQ match).
+# The chatbot works fully without these using TF-IDF intent matching.
+transformers==4.44.2
+torch==2.4.1

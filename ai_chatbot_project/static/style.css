@@ -1,0 +1,251 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  background: linear-gradient(135deg, #6a5af9, #a06afd);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.chat-container {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 640px;
+  max-height: 90vh;
+}
+
+/* Responsive: tablets and small laptops */
+@media (max-width: 600px) {
+  body {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .chat-container {
+    max-width: 100%;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+}
+
+/* Responsive: very small phones */
+@media (max-width: 360px) {
+  .chat-header {
+    padding: 12px 14px;
+  }
+
+  .chat-header h1 {
+    font-size: 14px;
+  }
+
+  .bubble {
+    font-size: 13px;
+    max-width: 85%;
+  }
+
+  #user-input {
+    font-size: 13px;
+  }
+}
+
+.chat-header {
+  background: #4c3fc4;
+  color: white;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bot-avatar {
+  font-size: 28px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-header h1 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.status {
+  font-size: 12px;
+  color: #b6ffcf;
+}
+
+.chat-window {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f5f6fb;
+}
+
+.message {
+  display: flex;
+}
+
+.message.user {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.message.bot .bubble {
+  background: #e9e7fb;
+  color: #2c2350;
+  border-bottom-left-radius: 4px;
+}
+
+.message.user .bubble {
+  background: #4c3fc4;
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.meta {
+  font-size: 10px;
+  color: #999;
+  margin-top: 4px;
+}
+
+.chat-input-area {
+  display: flex;
+  border-top: 1px solid #e5e5e5;
+  padding: 12px;
+  gap: 8px;
+  background: white;
+}
+
+#user-input {
+  flex: 1;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  padding: 10px 16px;
+  font-size: 14px;
+  outline: none;
+}
+
+#user-input:focus {
+  border-color: #4c3fc4;
+}
+
+.chat-input-area button {
+  background: #4c3fc4;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 10px 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chat-input-area button:hover {
+  background: #3c30a0;
+}
+
+/* Markdown Styling inside Chat Bubbles */
+.bubble p {
+  margin: 0 0 8px 0;
+}
+.bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.bubble ul, .bubble ol {
+  margin: 4px 0 8px 0;
+  padding-left: 20px;
+}
+.bubble li {
+  margin-bottom: 4px;
+}
+
+/* Pre-formatted code blocks */
+.bubble pre {
+  background: #1e1e2e;
+  color: #cdd6f4;
+  padding: 10px 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 8px 0;
+  font-family: 'Consolas', 'Courier New', Courier, monospace;
+  font-size: 13px;
+}
+/* Inline code blocks */
+.bubble code {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Consolas', 'Courier New', Courier, monospace;
+  font-size: 13px;
+}
+.bubble pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+}
+
+/* Table formatting */
+.bubble table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.bubble th, .bubble td {
+  border: 1px solid #dcdbe6;
+  padding: 6px 10px;
+  text-align: left;
+}
+.bubble th {
+  background-color: #f0effc;
+  color: #2c2350;
+  font-weight: 600;
+}
+.bubble tr:nth-child(even) {
+  background-color: #fbfbfe;
+}
+
+/* User bubble adjustments for code and table */
+.message.user .bubble code {
+  background: rgba(255, 255, 255, 0.25);
+  color: white;
+}
+.message.user .bubble table {
+  color: white;
+}
+.message.user .bubble th, .message.user .bubble td {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.message.user .bubble th {
+  background-color: rgba(255, 255, 255, 0.15);
+  color: white;
+}
+

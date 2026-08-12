@@ -9,7 +9,7 @@ Face Transformers fallback for open-ended replies it doesn't otherwise
 recognize. Built on **FastAPI**, with **SQLite** for logging every
 conversation, and a clean, mobile-responsive built-in chat UI.
 
-## Features
+# Features
 
 - Handles both general conversation and support-style FAQs — not locked to
   one narrow topic. Easily extend it to any domain by editing one JSON file.
@@ -31,7 +31,7 @@ conversation, and a clean, mobile-responsive built-in chat UI.
 - Works fully offline out of the box for known intents (no internet needed
   for that part) — only the open-ended fallback needs an internet + API key
 
-## Tech Stack
+# Tech Stack
 
 | Layer            | Technology                          |
 |-------------------|--------------------------------------|
@@ -44,7 +44,7 @@ conversation, and a clean, mobile-responsive built-in chat UI.
 | Frontend           | HTML / CSS / vanilla JS |
 | Testing            | Pytest |
 
-## Project Structure
+# Project Structure
 
 ```
 ai_chatbot_project/          <-- this is the folder you `cd` into to run everything
@@ -68,7 +68,7 @@ ai_chatbot_project/          <-- this is the folder you `cd` into to run everyth
 └── README.md
 ```
 
-## Setup & Run Instructions
+# Setup & Run Instructions
 
 ### ⚠️ Important: avoid the "double folder" trap
 When you extract/unzip this project, you'll get a folder called
@@ -83,15 +83,15 @@ because Python won't find the `app` module from the wrong folder.
 `ai_chatbot_project` folder, `cd` into that one instead (or move its
 contents up one level).
 
-### 1. Prerequisites
+# 1. Prerequisites
 - Python 3.9–3.13
 - pip
 
-### 2. Open a terminal in the project folder
+# 2. Open a terminal in the project folder
 Unzip the project, open it in your code editor, and open a terminal inside
 the **single** `ai_chatbot_project` folder (see warning above).
 
-### 3. Create ONE virtual environment
+#3. Create ONE virtual environment
 Use only one of these — don't create both `venv` and `.venv`, it causes
 confusion about which packages are actually installed where.
 ```bash
@@ -111,14 +111,14 @@ You'll know it worked when your prompt shows `(venv)` at the start.
 > you, that's fine too — just stick to that one consistently and don't also
 > make a second `venv` folder.
 
-### 4. Install dependencies
+# 4. Install dependencies
 ```bash
 pip install -r requirements.txt
 ```
 This installs pre-built wheels for FastAPI, uvicorn, scikit-learn, numpy,
 nltk, etc. — no compiling from source needed, so it should be quick.
 
-### 5. (Recommended) Add a free Groq API key for open-ended answers
+# 5. (Recommended) Add a free Groq API key for open-ended answers
 
 Without this, the bot only answers the ~20 built-in topics in `data/faqs.json`
 and politely says "I'm not sure" to anything else. With a free Groq key, it
@@ -155,7 +155,7 @@ project demo or interview walkthrough.
 > first time it's used. It's lower quality than Groq's Llama 3.1 but needs no
 > API key. Groq is tried first if configured; this is only used as a backup.
 
-### 6. Run the app
+# 6. Run the app
 ```bash
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
@@ -172,7 +172,7 @@ The server starts at **http://127.0.0.1:8000**
 - Interactive API docs (Swagger): http://127.0.0.1:8000/docs
 - Health check: http://127.0.0.1:8000/api/health
 
-### 7. Try it
+# 7. Try it
 Open http://127.0.0.1:8000 in your browser and start chatting — try:
 - "Hi" / "How are you?" / "What can you do?"
 - "Where is my order?"
@@ -184,13 +184,13 @@ Open http://127.0.0.1:8000 in your browser and start chatting — try:
 Every conversation is automatically logged to `chatbot_logs.db` (created
 automatically on first run).
 
-### 8. Run tests
+# 8. Run tests
 ```bash
 pip install pytest
 pytest tests/ -v
 ```
 
-## Troubleshooting
+# Troubleshooting
 
 **`ModuleNotFoundError: No module named 'app'`**
 You ran `uvicorn` from the wrong folder. `cd` into the folder that directly

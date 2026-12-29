@@ -3,46 +3,43 @@ Core chatbot engine.
 
 Pipeline:
 1. Preprocess user text (lowercase, tokenize, remove stopwords, lemmatize) using NLTK.
-   Falls back to a lightweight built-in tokenizer/stopword list if NLTK corpora
-   are not downloaded yet (e.g. no internet access), so the bot still works out
-   of the box.
-2. Match the cleaned text against a bank of known intent patterns using TF-IDF +
-   cosine similarity (scikit-learn). This is fast, deterministic, and needs no
-   downloads -- good for the primary matching path. A match is only accepted if
-   it clears BOTH a minimum confidence score AND a margin over the second-best
-   match, which avoids false positives on short/ambiguous queries that happen
-   to share one word with an unrelated pattern.
-3. If no confident intent match is found, fall back to a real LLM (Groq's free
-   API, OpenAI-compatible) for a genuinely open-ended answer. This requires a
-   free GROQ_API_KEY (see README). If no key is configured, or the request
-   fails (e.g. no internet), it falls back further to an optional local
-   Transformers pipeline, and finally to a friendly "I'm not sure" message.
+   Logs the real reason and falls back to a built-in tokenizer/stopword list if NLTK
+   corpora are unavailable.
+2. Match the cleaned text against a bank of FAQ patterns using TF-IDF + cosine
+   similarity (scikit-learn).
+3. If confidence is below CONFIDENCE_THRESHOLD, fall back to the Groq LLM API
+   (configurable via .env: GROQ_API_KEY, GROQ_MODEL) with recent conversation
+   history for follow-up context. Real LLM errors are logged instead of swallowed.
 """
 
 import json
+import logging
 import os
-import re
 import random
+import re
 from pathlib import Path
-from typing import List, Tuple, Optional
+from typing import Dict, List, Optional, Tuple
 
+from dotenv import load_dotenv
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except Exception:
-    pass
+logger = logging.getLogger(__name__)
 
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "faqs.json"
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
-# A match must clear this absolute score...
-CONFIDENCE_THRESHOLD = 0.55
-# ...AND beat the second-best match by at least this margin, so a single
-# incidental shared word (e.g. "name") can't win against a genuinely
-# unrelated query.
-CONFIDENCE_MARGIN = 0.12
+DATA_PATH = BASE_DIR / "data" / "faqs.json"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
+CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.55"))
+
+SYSTEM_PROMPT = (
+    "You are My AI Buddy, an AI-powered chatbot assistant built to answer user questions and "
+    "help with both general topics and customer support. Be clear, concise, and helpful. "
+    "Use Markdown formatting where appropriate: fenced code blocks with language tags "
+    "for code, Markdown tables for comparisons, and bullet/numbered lists for steps. "
+    "Use the conversation history to answer follow-up questions accurately."
+)
 
 FALLBACK_STOPWORDS = {
     "a", "an", "the", "is", "are", "am", "do", "does", "did", "i", "you",
@@ -50,10 +47,11 @@ FALLBACK_STOPWORDS = {
     "our", "their", "to", "of", "in", "on", "at", "for", "with", "about",
     "this", "that", "these", "those", "and", "or", "but", "if", "please",
     "can", "could", "would", "will", "shall", "me", "us", "be", "been",
+    "up", "down", "out", "over", "under", "again", "then", "once", "here",
 }
 
 # ---------------------------------------------------------------------------
-# Optional NLTK setup (with graceful fallback)
+# NLTK setup (logs real errors if corpora are unavailable)
 # ---------------------------------------------------------------------------
 _NLTK_READY = False
 try:
@@ -63,13 +61,12 @@ try:
     from nltk.tokenize import word_tokenize
 
     for pkg in ("punkt", "punkt_tab", "stopwords", "wordnet", "omw-1.4"):
+        resource_path = f"tokenizers/{pkg}" if "punkt" in pkg else f"corpora/{pkg}"
         try:
-            nltk.data.find(f"tokenizers/{pkg}") if "punkt" in pkg else nltk.data.find(f"corpora/{pkg}")
+            nltk.data.find(resource_path)
         except LookupError:
-            try:
-                nltk.download(pkg, quiet=True)
-            except Exception:
-                pass
+            logger.info("NLTK resource '%s' not found locally; attempting download...", pkg)
+            nltk.download(pkg, quiet=True)
 
     _lemmatizer = WordNetLemmatizer()
     _stop_words = set(stopwords.words("english"))
@@ -80,12 +77,18 @@ try:
     def _lemmatize(word: str) -> str:
         return _lemmatizer.lemmatize(word)
 
-    # Smoke-test that the resources actually work; if not, fall back.
+    # Smoke-test that the resources actually work
     _tokenize("test sentence")
     _lemmatize("running")
     _NLTK_READY = True
-except Exception:
+    logger.info("NLTK preprocessing initialized successfully.")
+except Exception as exc:
     _NLTK_READY = False
+    logger.warning(
+        "NLTK unavailable (%s: %s). Falling back to built-in regex tokenizer/stopwords.",
+        type(exc).__name__,
+        exc,
+    )
 
 
 def preprocess(text: str) -> str:
@@ -103,96 +106,62 @@ def preprocess(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Primary generative fallback: Groq's free LLM API (OpenAI-compatible)
+# Groq LLM fallback (with explicit error logging)
 # ---------------------------------------------------------------------------
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-
-SYSTEM_PROMPT = (
-    "You are a friendly, helpful AI assistant embedded in a chat widget. "
-    "You must generate high-quality responses that are factually correct, grammatically natural, and easy to read.\n\n"
-    "Please follow these response formatting rules strictly based on the user's question type:\n"
-    "1. For CODING questions: Provide complete and executable code within markdown code blocks, along with a brief, clear explanation.\n"
-    "2. For RECOMMENDATION questions: Explain why each recommendation is suitable and fits the user's needs, rather than simply listing items.\n"
-    "3. For EDUCATIONAL questions: Explain concepts step-by-step with clear, illustrative examples.\n"
-    "4. For COMPARISON questions: Present the differences/similarities in a clear Markdown table whenever appropriate.\n\n"
-    "General Guidelines:\n"
-    "- Avoid repetitive answers.\n"
-    "- Pay close attention to the conversation history to provide coherent, contextual, and natural follow-up responses.\n"
-    "- Understand different phrasings of the same question.\n"
-    "- If the user's query is related to official customer support/policies (e.g., shipping, returns, refunds, order tracking, hours), "
-    "you will be provided with the official company policy guidelines in the prompt. You must strictly adhere to those guidelines and base your response on them, but adapt them to be natural and contextually appropriate."
-)
+def get_groq_config() -> Tuple[str, str]:
+    """Read Groq config dynamically so .env changes take effect cleanly."""
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    model = os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
+    return api_key, model
 
 
-def _groq_reply(messages: List[dict]) -> Optional[str]:
-    """Call Groq's free LLM API with the complete message history.
-    Returns None (silently) if no API key is configured or the call fails."""
-    if not GROQ_API_KEY:
-        return None
+def _build_messages(user_message: str, history: Optional[List[Dict]] = None) -> List[Dict[str, str]]:
+    messages: List[Dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    if history:
+        for item in history[-6:]:
+            user_msg = item.get("user_message")
+            bot_msg = item.get("bot_response")
+            if user_msg:
+                messages.append({"role": "user", "content": str(user_msg)})
+            if bot_msg:
+                messages.append({"role": "assistant", "content": str(bot_msg)})
+    messages.append({"role": "user", "content": user_message})
+    return messages
+
+
+def _groq_fallback_reply(
+    user_message: str,
+    history: Optional[List[Dict]] = None,
+) -> Tuple[Optional[str], Optional[str]]:
+    """Call Groq chat completions API. Returns (reply_text, error_message)."""
+    api_key, model = get_groq_config()
+    if not api_key:
+        err = "GROQ_API_KEY is not configured. Add it to your .env file to enable Groq LLM fallback."
+        logger.error("Groq fallback skipped: %s", err)
+        return None, err
+
     try:
-        import requests
-        response = requests.post(
-            GROQ_URL,
-            headers={
-                "Authorization": f"Bearer {GROQ_API_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": GROQ_MODEL,
-                "messages": messages,
-                "max_tokens": 500,
-                "temperature": 0.3,
-            },
-            timeout=10,
+        from groq import Groq
+
+        client = Groq(api_key=api_key)
+        messages = _build_messages(user_message, history=history)
+        completion = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            temperature=0.5,
+            max_tokens=1024,
         )
-        if response.status_code != 200:
-            print(f"Groq API error: {response.status_code} - {response.text}")
-            return None
-        data = response.json()
-        return data["choices"][0]["message"]["content"].strip()
-    except Exception as e:
-        print(f"Groq API connection exception: {e}")
-        return None
-
-
-# ---------------------------------------------------------------------------
-# Secondary optional fallback: local Transformers pipeline (lazy-loaded)
-# Only used if Groq isn't configured/available. Off by default unless the
-# `transformers`/`torch` packages from requirements-optional.txt are installed.
-# ---------------------------------------------------------------------------
-_generator = None
-_transformer_load_attempted = False
-
-
-def _get_generator():
-    """Lazily load a small HF text-generation pipeline. Returns None if unavailable
-    (e.g. transformers/torch not installed, or no internet access to fetch weights)."""
-    global _generator, _transformer_load_attempted
-    if _generator is not None or _transformer_load_attempted:
-        return _generator
-    _transformer_load_attempted = True
-    try:
-        from transformers import pipeline
-        _generator = pipeline("text-generation", model="distilgpt2")
-    except Exception:
-        _generator = None
-    return _generator
-
-
-def _transformer_fallback_reply(user_message: str) -> Optional[str]:
-    gen = _get_generator()
-    if gen is None:
-        return None
-    try:
-        prompt = f"Conversation.\nUser: {user_message}\nAssistant:"
-        result = gen(prompt, max_new_tokens=40, num_return_sequences=1, do_sample=True, temperature=0.7)
-        text = result[0]["generated_text"]
-        reply = text.split("Assistant:")[-1].strip().split("\n")[0]
-        return reply if reply else None
-    except Exception:
-        return None
+        content = completion.choices[0].message.content
+        if not content or not content.strip():
+            err = f"Groq model '{model}' returned an empty response."
+            logger.error("Groq fallback error: %s", err)
+            return None, err
+        logger.info("Groq fallback succeeded using model '%s'.", model)
+        return content.strip(), None
+    except Exception as exc:
+        err = f"{type(exc).__name__}: {exc}"
+        logger.error("Groq API call failed for model '%s': %s", model, err)
+        return None, err
 
 
 # ---------------------------------------------------------------------------
@@ -213,109 +182,84 @@ class IntentMatcher:
 
         self.vectorizer = TfidfVectorizer()
         self.pattern_matrix = self.vectorizer.fit_transform(self.pattern_texts)
-        self.vocabulary = set(self.vectorizer.vocabulary_.keys())
 
-    def match(self, user_message: str, session_id: Optional[str] = None) -> Tuple[str, str, float]:
-        """Return (response_text, intent_name, confidence)."""
-        best_score = 0.0
-        intent_name = "unknown"
-        faq_info = None
+    def match(
+        self,
+        user_message: str,
+        history: Optional[List[Dict]] = None,
+    ) -> Dict:
+        """Return structured match dict: response, intent, confidence, source, error."""
+        cleaned = preprocess(user_message)
+        user_vec = self.vectorizer.transform([cleaned])
+        similarities = cosine_similarity(user_vec, self.pattern_matrix)[0]
 
-        try:
-            cleaned = preprocess(user_message)
-            user_vec = self.vectorizer.transform([cleaned])
-            similarities = cosine_similarity(user_vec, self.pattern_matrix)[0]
+        best_idx = similarities.argmax()
+        raw_score = float(similarities[best_idx])
 
-            # Sort scores descending to check both the top score and the margin
-            # over the runner-up (guards against one-word incidental overlaps).
-            sorted_indices = similarities.argsort()[::-1]
-            best_idx = sorted_indices[0]
-            best_score = float(similarities[best_idx])
-            second_score = float(similarities[sorted_indices[1]]) if len(sorted_indices) > 1 else 0.0
-            margin = best_score - second_score
+        # Penalize queries where most words are outside the intent vocabulary so
+        # a single overlapping keyword (e.g. "ai" in "what diff between ai , ml")
+        # cannot falsely score 1.0 and skip the Groq LLM fallback.
+        user_tokens = [t for t in cleaned.split() if t]
+        if user_tokens:
+            in_vocab_count = sum(1 for t in user_tokens if t in self.vectorizer.vocabulary_)
+            coverage = in_vocab_count / len(user_tokens)
+        else:
+            coverage = 0.0
+        best_score = raw_score * coverage
 
-            # Guard against a single incidental shared word inflating confidence
-            # to 1.0 on an otherwise unrelated, longer query: require that most of
-            # the query's meaningful words are actually words the bot recognizes.
-            query_tokens = [t for t in cleaned.split() if t]
-            known_tokens = [t for t in query_tokens if t in self.vocabulary]
-            coverage = (len(known_tokens) / len(query_tokens)) if query_tokens else 0.0
+        if best_score >= CONFIDENCE_THRESHOLD:
+            faq_idx = self.pattern_intents[best_idx]
+            faq = self.faqs[faq_idx]
+            response = random.choice(faq["responses"])
+            return {
+                "response": response,
+                "intent": faq["intent"],
+                "confidence": round(best_score, 3),
+                "source": "intent_matcher",
+                "error": None,
+            }
 
-            is_confident = (
-                best_score >= CONFIDENCE_THRESHOLD
-                and margin >= CONFIDENCE_MARGIN
-                and coverage >= 0.5
-            )
+        # Low confidence: fall back to Groq LLM API with session context.
+        groq_reply, groq_error = _groq_fallback_reply(user_message, history=history)
+        if groq_reply:
+            return {
+                "response": groq_reply,
+                "intent": "groq_fallback",
+                "confidence": round(best_score, 3),
+                "source": "groq_llm",
+                "error": None,
+            }
 
-            if is_confident:
-                faq_idx = self.pattern_intents[best_idx]
-                faq_info = self.faqs[faq_idx]
-                intent_name = faq_info["intent"]
-        except Exception as e:
-            print(f"Error during intent matching: {e}")
-
-        # Retrieve conversation history if session_id is provided
-        history_messages = []
-        if session_id:
-            from app import database
-            try:
-                history = database.get_history(session_id)
-                # Keep last 8 turns (16 messages) to maintain recent context
-                limit = 8
-                recent_history = history[-limit:] if len(history) > limit else history
-                for item in recent_history:
-                    history_messages.append({"role": "user", "content": item["user_message"]})
-                    history_messages.append({"role": "assistant", "content": item["bot_response"]})
-            except Exception as e:
-                print(f"Error retrieving history: {e}")
-
-        # If Groq is configured and active, let it handle/augment the response
-        if GROQ_API_KEY:
-            messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-            
-            # If we matched a support FAQ confidently, inject it as the official policy context
-            if faq_info:
-                official_response = random.choice(faq_info["responses"])
-                context_prompt = (
-                    f"The user's query matches the FAQ intent '{intent_name}'.\n"
-                    f"OFFICIAL COMPANY POLICY/RESPONSE: \"{official_response}\"\n"
-                    f"You MUST use this official response/policy to answer the user's query factually. "
-                    f"Phrase it naturally and contextually, maintaining the conversational flow and handling any follow-ups."
-                )
-                messages.append({"role": "system", "content": context_prompt})
-            
-            # Append history and the current message
-            messages.extend(history_messages)
-            messages.append({"role": "user", "content": user_message})
-
-            response_text = _groq_reply(messages)
-            if response_text:
-                log_intent = intent_name if faq_info else "llm_fallback"
-                return response_text, log_intent, round(best_score, 3) if faq_info else 1.0
-
-        # If Groq fallback is not configured or fails:
-        if faq_info:
-            response = random.choice(faq_info["responses"])
-            return response, intent_name, round(best_score, 3)
-
-        # Try the optional local transformer fallback
-        transformer_reply = _transformer_fallback_reply(user_message)
-        if transformer_reply:
-            return transformer_reply, "generated_fallback", round(best_score, 3)
-
-        default = random.choice([
-            "I'm not fully sure I understood that. Could you rephrase it a bit?",
-            "Hmm, I don't have a great answer for that yet. Try asking about orders, "
-            "returns, payments, or just say hi — or rephrase your question.",
-            "I'm still learning! Could you try asking that a different way, or ask "
-            "me what I can help with?",
-        ])
-        return default, "unknown", round(best_score, 3)
+        # Do NOT hide LLM errors behind a misleading generic reply.
+        error_reply = (
+            "I could not match this to a built-in intent, and the Groq LLM fallback "
+            f"failed: {groq_error}"
+        )
+        return {
+            "response": error_reply,
+            "intent": "llm_error",
+            "confidence": round(best_score, 3),
+            "source": "fallback_error",
+            "error": groq_error,
+        }
 
 
 # Singleton instance used by the API layer
 matcher = IntentMatcher()
 
 
-def get_bot_response(user_message: str, session_id: Optional[str] = None) -> Tuple[str, str, float]:
-    return matcher.match(user_message, session_id)
+def get_bot_response(
+    user_message: str,
+    history: Optional[List[Dict]] = None,
+) -> Tuple[str, str, float]:
+    """Backward-compatible tuple helper returning (response, intent, confidence)."""
+    result = matcher.match(user_message, history=history)
+    return result["response"], result["intent"], result["confidence"]
+
+
+def get_bot_result(
+    user_message: str,
+    history: Optional[List[Dict]] = None,
+) -> Dict:
+    """Return full response dict including source ('intent_matcher' | 'groq_llm' | 'fallback_error')."""
+    return matcher.match(user_message, history=history)

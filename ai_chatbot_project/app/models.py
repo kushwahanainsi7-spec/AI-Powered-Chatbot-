@@ -1,10 +1,10 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import List, Optional
 
 
 class ChatRequest(BaseModel):
-    session_id: str = Field(..., description="Unique ID identifying the user's chat session")
-    message: str = Field(..., min_length=1, description="The user's message text")
+    session_id: str = Field(..., min_length=1, max_length=128, description="Unique ID identifying the user's chat session")
+    message: str = Field(..., min_length=1, max_length=2000, description="The user's message text")
 
 
 class ChatResponse(BaseModel):
@@ -12,6 +12,8 @@ class ChatResponse(BaseModel):
     intent: str
     confidence: float
     timestamp: str
+    source: str = "intent_matcher"
+    error: Optional[str] = None
 
 
 class HistoryItem(BaseModel):

@@ -1,53 +1,61 @@
 [
   {
     "intent": "greeting",
-    "patterns": ["hi", "hello", "hey", "good morning", "good evening", "good afternoon", "is anyone there", "hey there", "whats up", "yo", "howdy"],
-    "responses": ["Hello! I'm your AI assistant. How can I help you today?", "Hi there! What can I do for you?", "Hey! Ask me anything — I'm here to help."]
+    "patterns": ["hi", "hello", "hey", "good morning", "good evening", "is anyone there", "hey there", "whats up"],
+    "responses": ["Hello! Welcome to My AI Buddy. How can I help you today?", "Hi there! What can I do for you?"]
   },
   {
     "intent": "goodbye",
-    "patterns": ["bye", "goodbye", "see you later", "talk to you later", "close chat", "exit", "quit", "gtg", "i have to go"],
-    "responses": ["Goodbye! Have a great day.", "Thanks for chatting with me. Take care!", "See you next time!"]
+    "patterns": ["bye", "goodbye", "see you later", "talk to you later", "close chat", "exit"],
+    "responses": ["Goodbye! Have a great day.", "Thanks for chatting with My AI Buddy. Take care!"]
   },
   {
     "intent": "thanks",
-    "patterns": ["thanks", "thank you", "that helps", "appreciate it", "thanks a lot", "cool thanks", "great thank you"],
-    "responses": ["You're welcome!", "Happy to help!", "Anytime! Let me know if you need anything else."]
-  },
-  {
-    "intent": "how_are_you",
-    "patterns": ["how are you", "how are you doing", "how's it going", "how you doing", "you good"],
-    "responses": ["I'm doing great, thanks for asking! How can I assist you today?", "All good on my end! What can I help you with?"]
+    "patterns": ["thanks", "thank you", "that helps", "appreciate it", "thanks a lot"],
+    "responses": ["You're welcome!", "Happy to help!", "Anytime!"]
   },
   {
     "intent": "bot_identity",
-    "patterns": ["who are you", "what are you", "are you a human", "are you a bot", "are you a robot", "what is your name"],
-    "responses": ["I'm an AI-powered chatbot assistant, built to answer your questions and help with common tasks!", "I'm a virtual assistant powered by NLP — here to help with questions, support, and general conversation."]
+    "patterns": [
+      "who are you",
+      "what are you",
+      "what is your name",
+      "tell me about yourself",
+      "are you a bot",
+      "introduce yourself",
+      "tell me who you are"
+    ],
+    "responses": [
+      "I'm My AI Buddy, an AI-powered chatbot assistant built with FastAPI, NLTK, TF-IDF cosine similarity, and a Groq LLM fallback. I can help with customer support questions as well as general queries, coding help, and comparisons. How can I help you today?"
+    ]
+  },
+  {
+    "intent": "how_are_you",
+    "patterns": ["how are you", "how are you doing", "how is it going", "you doing okay", "how do you do"],
+    "responses": ["I'm doing great and ready to help! What can I assist you with today?", "All good here! How can I help you?"]
   },
   {
     "intent": "capabilities",
-    "patterns": ["what can you do", "how can you help me", "what do you do", "what are your features", "help me", "i need help"],
-    "responses": ["I can help with general questions, customer-support topics like orders/returns/refunds, small talk, and more. Just ask!", "I can answer FAQs, chat casually, and help troubleshoot common issues. What do you need?"]
-  },
-  {
-    "intent": "joke",
-    "patterns": ["tell me a joke", "say something funny", "make me laugh", "know any jokes"],
-    "responses": ["Why do programmers prefer dark mode? Because light attracts bugs!", "I told my computer I needed a break, and now it won't stop sending me KitKats.", "Why did the AI go to therapy? It had too many unresolved dependencies."]
-  },
-  {
-    "intent": "small_talk_weather",
-    "patterns": ["how is the weather", "what's the weather like", "is it raining", "weather today"],
-    "responses": ["I don't have live weather access right now, but I'd recommend checking a weather app or website for the latest forecast!"]
-  },
-  {
-    "intent": "what_is_ai",
-    "patterns": ["what is ai", "what is artificial intelligence", "explain machine learning", "what is nlp", "what is a chatbot"],
-    "responses": ["AI (Artificial Intelligence) refers to computer systems that can perform tasks typically requiring human intelligence, like understanding language, recognizing patterns, and making decisions. This chatbot uses NLP (Natural Language Processing) to understand what you type and match it to the right response."]
+    "patterns": [
+      "what can you do",
+      "what can you help me with",
+      "show your features",
+      "how can you help",
+      "what do you know"
+    ],
+    "responses": [
+      "I can answer customer support questions (orders, returns, refunds, payments, shipping, warranties, accounts, discounts) using NLP intent matching, and handle open-ended questions, code examples, and comparisons using the Groq LLM fallback."
+    ]
   },
   {
     "intent": "order_status",
     "patterns": ["where is my order", "track my order", "order status", "has my order shipped", "when will my order arrive", "check order"],
     "responses": ["You can track your order using the tracking link sent to your email, or share your order ID here and I will look it up for you."]
+  },
+  {
+    "intent": "order_modification",
+    "patterns": ["change my shipping address", "update delivery address", "modify my order", "edit my order", "change delivery address"],
+    "responses": ["You can update your shipping address or modify an order within 1 hour of placing it under 'My Orders' > 'Edit Order'. After dispatch, please contact support@example.com."]
   },
   {
     "intent": "return_policy",
@@ -58,6 +66,11 @@
     "intent": "refund_status",
     "patterns": ["where is my refund", "refund status", "when will i get my refund", "refund not received", "track refund"],
     "responses": ["Refunds are usually processed within 5-7 business days after we receive the returned item. Please share your order ID to check the exact status."]
+  },
+  {
+    "intent": "damaged_item",
+    "patterns": ["my item arrived damaged", "broken product", "defective item", "wrong item received", "missing item from order"],
+    "responses": ["Sorry about that! Please share your order ID and a photo of the damaged/wrong item with support@example.com within 48 hours of delivery for a free replacement or full refund."]
   },
   {
     "intent": "payment_methods",
@@ -73,6 +86,16 @@
     "intent": "account_issue",
     "patterns": ["i cant login", "reset my password", "forgot password", "cant access my account", "account locked"],
     "responses": ["No worries! Click on 'Forgot Password' on the login page to reset it. If your account is locked, contact support with your registered email."]
+  },
+  {
+    "intent": "account_creation",
+    "patterns": ["how do i create an account", "sign up", "register new account", "make an account", "create account"],
+    "responses": ["Click 'Sign Up' at the top-right corner, enter your email and password, and verify your email address. You'll be ready to order in under a minute."]
+  },
+  {
+    "intent": "privacy_security",
+    "patterns": ["is my data safe", "privacy policy", "payment security", "is it safe to pay here", "how do you protect my data"],
+    "responses": ["Your data is encrypted in transit (HTTPS) and we never store full card numbers. All payments are processed through PCI-compliant gateways."]
   },
   {
     "intent": "cancel_order",
